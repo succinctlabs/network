@@ -1281,30 +1281,6 @@ message GetFilteredSettleableRequestsResponse {
   repeated SettleableRequest requests = 1;
 }
 
-message GetFilteredSuspendableProversRequest {
-  // Time in seconds to lookback for failed proofs.
-  uint64 lookback = 1;
-  // Time in seconds to count for all failed proofs in.
-  uint64 outer_lookback = 2;
-  // The optional maximum number of provers to return (default is 10,
-  // maximum is 100).
-  optional uint32 limit = 3;
-  // The optional page number to return (default is 1).
-  optional uint32 page = 4;
-}
-
-message SuspendableProver {
-  // The prover address.
-  bytes prover = 1;
-  // The count of failed proofs in the outer lookback period.
-  uint64 failure_count = 2;
-}
-
-message GetFilteredSuspendableProversResponse {
-  // List of suspendable provers.
-  repeated SuspendableProver provers = 1;
-}
-
 message SuspendProverRequest {
   // The message format of the body.
   MessageFormat format = 1;
@@ -1389,6 +1365,9 @@ message Bid {
   bytes bidder = 1;
   // The amount of the bid.
   string amount = 2;
+  // True if the bidder missed the performance bar when it bid. The network sets it.
+  // A flagged bid loses a tie for the lowest amount.
+  bool misses_performance_bar = 3;
 }
 
 /***************
@@ -1403,14 +1382,20 @@ message ProverRequirements {
   string min_mgas_per_second = 1;
   // Minimum time budget in seconds granted to every request regardless of size.
   uint64 floor_latency_seconds = 2;
-  // Minimum success rate over resolved requests in the lookback window; falling
-  // below it means suspension.
+  // Minimum success rate over the lookback window. A prover below it is suspended,
+  // or only flagged if high availability (HA). Unfulfillable requests count toward
+  // failure_count instead.
   string min_success_rate_percentage = 3;
   // Performance evaluation lookback window in hours.
   uint64 performance_lookback_hours = 4;
-  // Minimum resolved (succeeded or failed) requests in the window for an
-  // evaluation to run at all.
+  // Minimum requests in the lookback window before the success rate is checked.
+  // Counts fulfilled, expired, and overdue assigned requests.
   uint64 min_resolved_requests_to_evaluate = 5;
+  // Unfulfillable requests within failure_window_seconds that suspend a prover, HA
+  // included.
+  uint64 failure_count = 6;
+  // Window in seconds for failure_count.
+  uint64 failure_window_seconds = 7;
 }
 
 message GetProverRequirementsResponse {
@@ -1427,10 +1412,13 @@ message GetProverStatusRequest {
 message GetProverStatusResponse {
   // Whether the prover is whitelisted.
   bool is_whitelisted = 1;
-  // Whether the prover is exempt from performance evaluation (high availability).
+  // True if the prover is high availability (HA). An HA prover that misses the
+  // performance bar is flagged, not suspended.
   bool is_high_availability = 2;
-  // Unix seconds when the current suspension expires; absent when not suspended.
+  // Unix seconds when the current suspension ends. Unset if not suspended.
   optional uint64 suspended_until = 3;
+  // True if the prover missed the performance bar in the latest check.
+  bool misses_performance_bar = 4;
 }
 
 message GetProgramGasEstimatesRequest {
@@ -1549,6 +1537,9 @@ message BidHistory {
   uint64 created_at = 3;
   // The bidder name.
   optional string bidder_name = 4;
+  // True if the bidder missed the performance bar when it bid. A flagged bid loses
+  // a tie for the lowest amount. Unset for bids older than this field.
+  optional bool misses_performance_bar = 5;
 }
 
 message GetFilteredBidHistoryRequest {
