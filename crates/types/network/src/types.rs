@@ -1685,40 +1685,6 @@ pub struct GetFilteredSettleableRequestsResponse {
     pub requests: ::prost::alloc::vec::Vec<SettleableRequest>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetFilteredSuspendableProversRequest {
-    /// Time in seconds to lookback for failed proofs.
-    #[prost(uint64, tag = "1")]
-    pub lookback: u64,
-    /// Time in seconds to count for all failed proofs in.
-    #[prost(uint64, tag = "2")]
-    pub outer_lookback: u64,
-    /// The optional maximum number of provers to return (default is 10,
-    /// maximum is 100).
-    #[prost(uint32, optional, tag = "3")]
-    pub limit: ::core::option::Option<u32>,
-    /// The optional page number to return (default is 1).
-    #[prost(uint32, optional, tag = "4")]
-    pub page: ::core::option::Option<u32>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SuspendableProver {
-    /// The prover address.
-    #[prost(bytes = "vec", tag = "1")]
-    pub prover: ::prost::alloc::vec::Vec<u8>,
-    /// The count of failed proofs in the outer lookback period.
-    #[prost(uint64, tag = "2")]
-    pub failure_count: u64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct GetFilteredSuspendableProversResponse {
-    /// List of suspendable provers.
-    #[prost(message, repeated, tag = "1")]
-    pub provers: ::prost::alloc::vec::Vec<SuspendableProver>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SuspendProverRequest {
     /// The message format of the body.
@@ -1835,6 +1801,10 @@ pub struct Bid {
     /// The amount of the bid.
     #[prost(string, tag = "2")]
     pub amount: ::prost::alloc::string::String,
+    /// True if the bidder missed the performance bar when it bid. The network sets it.
+    /// A flagged bid loses a tie for the lowest amount.
+    #[prost(bool, tag = "3")]
+    pub misses_performance_bar: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1849,17 +1819,25 @@ pub struct ProverRequirements {
     /// Minimum time budget in seconds granted to every request regardless of size.
     #[prost(uint64, tag = "2")]
     pub floor_latency_seconds: u64,
-    /// Minimum success rate over resolved requests in the lookback window; falling
-    /// below it means suspension.
+    /// Minimum success rate over the lookback window. A prover below it is suspended,
+    /// or only flagged if high availability (HA). Unfulfillable requests count toward
+    /// failure_count instead.
     #[prost(string, tag = "3")]
     pub min_success_rate_percentage: ::prost::alloc::string::String,
     /// Performance evaluation lookback window in hours.
     #[prost(uint64, tag = "4")]
     pub performance_lookback_hours: u64,
-    /// Minimum resolved (succeeded or failed) requests in the window for an
-    /// evaluation to run at all.
+    /// Minimum requests in the lookback window before the success rate is checked.
+    /// Counts fulfilled, expired, and overdue assigned requests.
     #[prost(uint64, tag = "5")]
     pub min_resolved_requests_to_evaluate: u64,
+    /// Unfulfillable requests within failure_window_seconds that suspend a prover, HA
+    /// included.
+    #[prost(uint64, tag = "6")]
+    pub failure_count: u64,
+    /// Window in seconds for failure_count.
+    #[prost(uint64, tag = "7")]
+    pub failure_window_seconds: u64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1882,12 +1860,16 @@ pub struct GetProverStatusResponse {
     /// Whether the prover is whitelisted.
     #[prost(bool, tag = "1")]
     pub is_whitelisted: bool,
-    /// Whether the prover is exempt from performance evaluation (high availability).
+    /// True if the prover is high availability (HA). An HA prover that misses the
+    /// performance bar is flagged, not suspended.
     #[prost(bool, tag = "2")]
     pub is_high_availability: bool,
-    /// Unix seconds when the current suspension expires; absent when not suspended.
+    /// Unix seconds when the current suspension ends. Unset if not suspended.
     #[prost(uint64, optional, tag = "3")]
     pub suspended_until: ::core::option::Option<u64>,
+    /// True if the prover missed the performance bar in the latest check.
+    #[prost(bool, tag = "4")]
+    pub misses_performance_bar: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2057,6 +2039,10 @@ pub struct BidHistory {
     /// The bidder name.
     #[prost(string, optional, tag = "4")]
     pub bidder_name: ::core::option::Option<::prost::alloc::string::String>,
+    /// True if the bidder missed the performance bar when it bid. A flagged bid loses
+    /// a tie for the lowest amount. Unset for bids older than this field.
+    #[prost(bool, optional, tag = "5")]
+    pub misses_performance_bar: ::core::option::Option<bool>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
