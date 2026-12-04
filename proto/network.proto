@@ -141,9 +141,6 @@ service ProverNetwork {
   // Get settleable proof requests that have passed auction period and have bids.
   rpc GetFilteredSettleableRequests(types.GetFilteredSettleableRequestsRequest)
       returns (types.GetFilteredSettleableRequestsResponse) {}
-  // Get suspendable provers that have recently failed proofs.
-  rpc GetFilteredSuspendableProvers(types.GetFilteredSuspendableProversRequest)
-      returns (types.GetFilteredSuspendableProversResponse) {}
   // Suspend a prover.
   rpc SuspendProver(types.SuspendProverRequest)
       returns (types.SuspendProverResponse) {}
