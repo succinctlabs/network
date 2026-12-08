@@ -1834,6 +1834,11 @@ enum FulfillmentStatus {
   FULFILLED = 3;
   // The request cannot be fulfilled.
   UNFULFILLABLE = 4;
+  // The Clear was soft-reverted by the vApp STF. Terminal; no balance impact.
+  REVERTED = 5;
+  // Request sat at ASSIGNED past its deadline without the prover ever submitting
+  // a proof. Terminal; STF never received a Clear for it. No balance impact.
+  EXPIRED = 6;
 }
 
 // The different execution statuses that a request can be in.
