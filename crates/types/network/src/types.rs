@@ -240,7 +240,11 @@ pub struct FulfillProofResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct FulfillProofResponseBody {}
+pub struct FulfillProofResponseBody {
+    /// What the network did with the proof.
+    #[prost(enumeration = "FulfillOutcome", tag = "1")]
+    pub outcome: i32,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ExecuteProofRequest {
@@ -2644,6 +2648,45 @@ impl ExecutionStatus {
             "EXECUTED" => Some(Self::Executed),
             "UNEXECUTABLE" => Some(Self::Unexecutable),
             "VALIDATION_FAILED" => Some(Self::ValidationFailed),
+            _ => None,
+        }
+    }
+}
+/// What the network did with a proof that it answered with OK.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum FulfillOutcome {
+    /// The network predates this field.
+    UnspecifiedFulfillOutcome = 0,
+    /// The network recorded the proof and fulfilled the request.
+    ProofRecorded = 1,
+    /// The request was already fulfilled, so the network recorded nothing.
+    AlreadyFulfilled = 2,
+    /// The proof was invalid. The network marked the request unfulfillable, unless another proof
+    /// had already fulfilled it.
+    ProofInvalid = 3,
+}
+impl FulfillOutcome {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::UnspecifiedFulfillOutcome => "UNSPECIFIED_FULFILL_OUTCOME",
+            Self::ProofRecorded => "PROOF_RECORDED",
+            Self::AlreadyFulfilled => "ALREADY_FULFILLED",
+            Self::ProofInvalid => "PROOF_INVALID",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UNSPECIFIED_FULFILL_OUTCOME" => Some(Self::UnspecifiedFulfillOutcome),
+            "PROOF_RECORDED" => Some(Self::ProofRecorded),
+            "ALREADY_FULFILLED" => Some(Self::AlreadyFulfilled),
+            "PROOF_INVALID" => Some(Self::ProofInvalid),
             _ => None,
         }
     }
