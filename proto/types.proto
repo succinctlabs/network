@@ -200,7 +200,10 @@ message FulfillProofResponse {
   FulfillProofResponseBody body = 2;
 }
 
-message FulfillProofResponseBody {}
+message FulfillProofResponseBody {
+  // What the network did with the proof.
+  FulfillOutcome outcome = 1;
+}
 
 message ExecuteProofRequest {
   // The message format of the body.
@@ -1852,6 +1855,18 @@ enum ExecutionStatus {
   UNEXECUTABLE = 3;
   // The request was executed, but validation failed.
   VALIDATION_FAILED = 4;
+}
+
+// What the network did with a proof that it answered with OK.
+enum FulfillOutcome {
+  // The network predates this field.
+  UNSPECIFIED_FULFILL_OUTCOME = 0;
+  // The network recorded the proof and fulfilled the request.
+  PROOF_RECORDED = 1;
+  // The request was already fulfilled, so the network recorded nothing.
+  ALREADY_FULFILLED = 2;
+  // The proof was invalid, and the network marked the request unfulfillable.
+  PROOF_INVALID = 3;
 }
 
 // The different settlement statuses that a request can be in.
