@@ -2663,7 +2663,8 @@ pub enum FulfillOutcome {
     ProofRecorded = 1,
     /// The request was already fulfilled, so the network recorded nothing.
     AlreadyFulfilled = 2,
-    /// The proof was invalid, and the network marked the request unfulfillable.
+    /// The proof was invalid. The network marked the request unfulfillable, unless another proof
+    /// had already fulfilled it.
     ProofInvalid = 3,
 }
 impl FulfillOutcome {
